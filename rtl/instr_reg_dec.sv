@@ -1,9 +1,10 @@
-module instr_reg_dec #(
-) (
+`timescale 1ps/1ps
+
+module instr_reg_dec (
     input logic tck_i,
     input logic tdi_i,
     output logic tdo_o,
-    input logic trst_i,
+    input logic trst_ni,
 
     input jtag_pkg::operation_t op_i,
     input jtag_pkg::register_t reg_i,
@@ -38,11 +39,11 @@ module instr_reg_dec #(
     // Latched at falling edge of tck
     always_ff @(negedge tck_i) begin
         if (op_i == jtag_pkg::OP_UPDATE && reg_i == jtag_pkg::REG_IR) ir_parallel_clocked <= ir_shift;
-        else if (op_i == jtag_pkg::TEST_LOGIC_RESET) ir_parallel_clocked <= jtag_pkg::INSTR_IDCODE;
+        else if (op_i == jtag_pkg::OP_TEST_LOGIC_RESET) ir_parallel_clocked <= jtag_pkg::INSTR_IDCODE;
         else ir_parallel_clocked <= ir_parallel_clocked;
     end
     // Update latched output asynchronously when trst low
-    assign ir_parallel = (!trst_i) ? jtag_pkg::INSTR_IDCODE : ir_parallel_clocked;
+    assign ir_parallel = (!trst_ni) ? jtag_pkg::INSTR_IDCODE : ir_parallel_clocked;
 
 
     /////////////

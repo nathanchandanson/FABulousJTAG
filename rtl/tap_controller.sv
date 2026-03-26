@@ -1,3 +1,5 @@
+`timescale 1ps/1ps
+
 module tap_controller (
     // JTAG Control inputs
     input logic tck_i,
@@ -21,7 +23,7 @@ module tap_controller (
         unique case (state_q)
             TestLogicReset: begin
                 state_d = (tms_i ? TestLogicReset : RunTestIdle);
-                op_o    = jtag_pkg::OP_NONE;
+                op_o    = jtag_pkg::OP_TEST_LOGIC_RESET;
                 reg_o   = jtag_pkg::REG_NONE;
             end
             RunTestIdle: begin
@@ -106,8 +108,8 @@ module tap_controller (
         endcase
     end
 
-    always_ff @(posedge tck_i or posedge trst_ni) begin
-        if (trst_ni) begin
+    always_ff @(posedge tck_i or negedge trst_ni) begin
+        if (!trst_ni) begin
             state_q <= TestLogicReset;
         end else begin
             state_q <= state_d;

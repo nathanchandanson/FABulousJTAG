@@ -1,9 +1,11 @@
+`timescale 1ps/1ps
+
 package jtag_pkg;
     localparam IR_SIZE = 4;
 
     typedef enum logic [2:0] {
         OP_NONE,
-        TEST_LOGIC_RESET,
+        OP_TEST_LOGIC_RESET,
         //RUN_TEST_IDLE,
         OP_CAPTURE,
         OP_SHIFT,
