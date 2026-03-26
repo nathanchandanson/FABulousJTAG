@@ -1,7 +1,9 @@
 package jtag_pkg;
-    typedef enum logic [1:0] {
+    localparam IR_SIZE = 4;
+
+    typedef enum logic [2:0] {
         OP_NONE,
-        //TEST_LOGIC_RESET,
+        TEST_LOGIC_RESET,
         //RUN_TEST_IDLE,
         OP_CAPTURE,
         OP_SHIFT,
@@ -13,4 +15,24 @@ package jtag_pkg;
         REG_IR,
         REG_DR
     } register_t;
+
+    typedef enum logic [IR_SIZE-1:0] {
+        INSTR_SAMPLE         = 4'b0000,
+        INSTR_SAMPLE_PRELOAD = 4'b0001,
+        INSTR_EXTEST         = 4'b0110,
+        INSTR_IDCODE         = 4'b1001,
+        //INSTR_INTEST,
+        //INSTR_RUNBIST,
+        INSTR_CONFIG         = 4'b0101,
+        INSTR_BYPASS         = '1
+        // Eventually custom ones
+    } instr_t;
+
+    typedef enum logic [1:0] {
+        DR_BYPASS,
+        DR_ID,
+        DR_BSR,
+        DR_CONFIG
+        // Eventually custom ones
+    } dr_t;
 endpackage
