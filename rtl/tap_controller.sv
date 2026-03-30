@@ -35,7 +35,7 @@ module tap_controller (
             SelectDRScan: begin
                 state_d = (tms_i ? SelectIRScan : CaptureDR);
                 op_o    = jtag_pkg::OP_NONE;
-                    reg_o   = jtag_pkg::REG_DR;
+                reg_o   = jtag_pkg::REG_DR;
             end
             CaptureDR: begin
                 state_d = (tms_i ? Exit1DR : ShiftDR);
