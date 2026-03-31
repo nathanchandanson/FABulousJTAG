@@ -7,6 +7,7 @@ module instr_reg_dec_tb;
     jtag_pkg::operation_t op;
     jtag_pkg::register_t register;
     jtag_pkg::dr_t dr;
+    jtag_pkg::instr_t instr;
 
     always #5000 tck = (tck === 1'b0);
 
@@ -19,7 +20,8 @@ module instr_reg_dec_tb;
         .op_i(op),
         .reg_i(register),
 
-        .dr_o(dr)
+        .dr_o(dr),
+        .instr_o(instr)
     );
 
     initial begin
@@ -55,6 +57,8 @@ module instr_reg_dec_tb;
         for (int i = 0; i < $size(tms_stimulus); i++) begin
             assert (dr == dr_expected[i]) else
                 $display("i: %d, dr: %s, dr_expected[i-1]: %s, dr_expected[i]: %s", i, dr.name(), dr_expected[i-1].name(), dr_expected[i].name());
+            assert (instr == instr_expected[i]) else
+                $display("i: %d, instr: %s, instr_expected[i-1]: %s, instr_expected[i]: %s", i, instr.name(), instr_expected[i-1].name(), instr_expected[i].name());
             repeat (1) @(posedge tck);
             repeat (1) @(negedge tck);
         end

@@ -9,7 +9,8 @@ module instr_reg_dec (
     input jtag_pkg::operation_t op_i,
     input jtag_pkg::register_t reg_i,
 
-    output jtag_pkg::dr_t dr_o
+    output jtag_pkg::dr_t dr_o,
+    output jtag_pkg::instr_t instr_o
 );
 
     /////////////////
@@ -25,9 +26,7 @@ module instr_reg_dec (
             case (op_i)
                 jtag_pkg::OP_CAPTURE: ir_shift <= {{(jtag_pkg::IR_SIZE-2){1'b0}}, 2'b01};
                 jtag_pkg::OP_SHIFT: begin
-                    ir_shift[jtag_pkg::IR_SIZE-1]   <= tdi_i;
-                    ir_shift[jtag_pkg::IR_SIZE-2:0] <= ir_shift[jtag_pkg::IR_SIZE-1:1];
-                    tdo_o <= ir_shift[0];
+                    {ir_shift, tdo_o} <= {tdi_i, ir_shift};
                 end
 
                 default: ir_shift <= ir_shift;
@@ -50,17 +49,39 @@ module instr_reg_dec (
     // Decoder //
     /////////////
     always_comb begin
-        case (ir_parallel)
-            jtag_pkg::INSTR_BYPASS:         dr_o = jtag_pkg::DR_BYPASS;
-            jtag_pkg::INSTR_SAMPLE:         dr_o = jtag_pkg::DR_BSR;
-            jtag_pkg::INSTR_SAMPLE_PRELOAD: dr_o = jtag_pkg::DR_BSR;
-            jtag_pkg::INSTR_EXTEST:         dr_o = jtag_pkg::DR_BSR;
-            jtag_pkg::INSTR_IDCODE:         dr_o = jtag_pkg::DR_ID;
-            //jtag_pkg::INSTR_INTEST:
-            //jtag_pkg::INSTR_RUNBIST:
-            jtag_pkg::INSTR_CONFIG:         dr_o = jtag_pkg::DR_CONFIG;
+        dr_o = jtag_pkg::DR_BYPASS;    // If instruction not recognised : bypass
+        instr_o = jtag_pkg::INSTR_BYPASS;
 
-            default: dr_o = jtag_pkg::DR_BYPASS;    // If instruction not recognised : bypass
+        case (ir_parallel)
+            jtag_pkg::INSTR_BYPASS: begin
+                dr_o = jtag_pkg::DR_BYPASS;
+                instr_o = jtag_pkg::INSTR_BYPASS;
+            end
+            jtag_pkg::INSTR_SAMPLE: begin
+                dr_o = jtag_pkg::DR_BSR;
+                instr_o = jtag_pkg::INSTR_SAMPLE;
+            end
+            jtag_pkg::INSTR_SAMPLE_PRELOAD: begin
+                dr_o = jtag_pkg::DR_BSR;
+                instr_o = jtag_pkg::INSTR_SAMPLE_PRELOAD;
+            end
+            jtag_pkg::INSTR_EXTEST: begin
+                dr_o = jtag_pkg::DR_BSR;
+                instr_o = jtag_pkg::INSTR_EXTEST;
+            end
+            jtag_pkg::INSTR_IDCODE: begin
+                dr_o = jtag_pkg::DR_ID;
+                instr_o = jtag_pkg::INSTR_IDCODE;
+            end
+            jtag_pkg::INSTR_CONFIG: begin
+                dr_o = jtag_pkg::DR_CONFIG;
+                instr_o = jtag_pkg::INSTR_CONFIG;
+            end
+
+            default: begin
+                dr_o = jtag_pkg::DR_BYPASS;    // If instruction not recognised : bypass
+                instr_o = jtag_pkg::INSTR_BYPASS;
+            end
         endcase
     end
 
