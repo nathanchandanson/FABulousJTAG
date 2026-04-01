@@ -20,7 +20,7 @@ package jtag_pkg;
     } register_t;
 
     typedef enum logic [IR_SIZE-1:0] {
-        INSTR_SAMPLE         = 4'b0000,
+        INSTR_SAMPLE         = 4'b0000, // Redondant
         INSTR_SAMPLE_PRELOAD = 4'b0001,
         INSTR_EXTEST         = 4'b0110,
         INSTR_IDCODE         = 4'b1001,

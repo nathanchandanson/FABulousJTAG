@@ -7,12 +7,19 @@ module data_regs #(
     input logic tck_i,
     input logic tdi_i,
     output logic tdo_o,
-    input logic trst_ni,
+    // input logic trst_ni,
 
     input jtag_pkg::operation_t op_i,
     input jtag_pkg::register_t reg_i,
     input jtag_pkg::dr_t dr_i,
     input jtag_pkg::instr_t instr_i,
+
+    output logic[IOBPins-1:0] O_fab_o,
+    input  logic[IOBPins-1:0] O_top_i,
+    input  logic[IOBPins-1:0] I_fab_i,
+    output logic[IOBPins-1:0] I_top_o,
+    input  logic[IOBPins-1:0] T_fab_i,
+    output logic[IOBPins-1:0] T_top_o,
 
     output logic[FrameBitsPerRow-1:0] bitstream_packet,
     output logic bitstream_strobe
@@ -34,6 +41,26 @@ module data_regs #(
                                                         && reg_i == jtag_pkg::REG_DR);
 
     // Boundary scan register
+    logic dr_bsr_tdo;
+    boundary_scan_reg #(
+        .IOBPins(IOBPins)
+    ) boundary_scan_reg_i (
+        .tck_i(tck_i),
+
+        .tdi_i(tdi_i),
+        .tdo_o(dr_bsr_tdo),
+
+        .instr_i(instr_i),
+        .op_i(op_i),
+        .reg_i(reg_i),
+
+        .I_fab_i(I_fab_i),
+        .I_top_o(I_top_o),
+        .O_fab_o(O_fab_o),
+        .O_top_i(O_top_i),
+        .T_fab_i(T_fab_i),
+        .T_top_o(T_top_o)
+    );
 
     // Id register
     logic dr_id_tdo, dr_id_en;
@@ -73,6 +100,7 @@ module data_regs #(
             jtag_pkg::DR_BYPASS: tdo_o = dr_bypass_tdo;
             jtag_pkg::DR_ID:     tdo_o = dr_id_tdo;
             jtag_pkg::DR_CONFIG: tdo_o = dr_config_tdo;
+            jtag_pkg::DR_BSR:    tdo_o = dr_bsr_tdo;
 
             default:             tdo_o = dr_bypass_tdo;
         endcase

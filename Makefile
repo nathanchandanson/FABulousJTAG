@@ -1,7 +1,7 @@
 DESIGN_FILE = ./defines/jtag_pkg.sv       \
 			  ./rtl/tap_controller.sv     \
 			  ./rtl/instr_reg_dec.sv      \
-			  ./rtl/boundary_scan_cell.sv \
+			  ./rtl/boundary_scan_reg.sv \
 			  ./rtl/data_regs.sv
 
 TB_FILES = ./tb/jtag_inputs.sv 		 \
