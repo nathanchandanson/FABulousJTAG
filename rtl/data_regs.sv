@@ -2,7 +2,8 @@
 
 module data_regs #(
     parameter FrameBitsPerRow = 32,
-    parameter IOBPins = 28
+    parameter IOBPins = 28,
+    parameter IdentificationCode
 ) (
     input logic tck_i,
     input logic tdi_i,
@@ -64,7 +65,9 @@ module data_regs #(
 
     // Id register
     logic dr_id_tdo, dr_id_en;
-    id_reg id_reg_i (
+    id_reg #(
+        .IdentificationCode(IdentificationCode)
+    ) id_reg_i (
         .tck_i(tck_i),
         .en_i(dr_id_en),
 
@@ -134,7 +137,9 @@ endmodule
 /////////////////
 // ID register //
 /////////////////
-module id_reg (
+module id_reg #(
+    parameter IdentificationCode
+) (
     input logic tck_i,
     input logic en_i,
 
@@ -147,7 +152,7 @@ module id_reg (
     always_ff @(posedge tck_i) begin
         if (en_i) begin
             {register, tdo_o} <= {tdi_i, register};
-        end else register <= jtag_pkg::IDENTIFICATION_CODE;
+        end else register <= IdentificationCode;
     end
 endmodule
 
@@ -178,7 +183,7 @@ module config_reg #(
         end else if (en_i) begin
             {register, tdo_o} <= {tdi_i, register};
             shift_count <= shift_count + 1'b1;
-            if (shift_count == FrameBitsPerRow-1) begin
+            if (shift_count == FrameBitsPerRow) begin
                 bitstream_packet <= register;
                 bitstream_strobe <= 1'b1;
                 shift_count <= '0;

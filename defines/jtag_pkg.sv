@@ -2,7 +2,6 @@
 
 package jtag_pkg;
     localparam IR_SIZE = 4;
-    localparam IDENTIFICATION_CODE = 32'b0101_1010101010101010_11111111000_1;
 
     typedef enum logic [2:0] {
         OP_NONE,
