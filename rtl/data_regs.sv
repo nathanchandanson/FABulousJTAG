@@ -175,22 +175,35 @@ module config_reg #(
 
     logic [FrameBitsPerRow-1:0] register;
     logic [$clog2(FrameBitsPerRow):0] shift_count;
+    logic last_bit;
 
+    assign last_bit = (shift_count == FrameBitsPerRow-1);
+
+    // Shifting
     always_ff @(posedge tck_i) begin
         if (rst_i) begin
             register <= '0;
             shift_count <= '0;
         end else if (en_i) begin
             {register, tdo_o} <= {tdi_i, register};
-            shift_count <= shift_count + 1'b1;
-            if (shift_count == FrameBitsPerRow) begin
-                bitstream_packet <= register;
+            shift_count <= last_bit ? '0 : shift_count + 1'b1;
+        end
+    end
+
+    // Output signals
+    always_ff @(posedge tck_i) begin
+        if (rst_i) begin
+            bitstream_packet <= '0;
+            bitstream_strobe <= 1'b0;
+        end else if (en_i) begin
+            if (last_bit) begin
+                bitstream_packet <= {tdi_i, register[FrameBitsPerRow-1:1]};
                 bitstream_strobe <= 1'b1;
-                shift_count <= '0;
             end else begin
-                bitstream_packet <= bitstream_packet;
                 bitstream_strobe <= 1'b0;
             end
-        end else register <= register;
+        end else begin
+            bitstream_strobe <= 1'b0;
+        end
     end
 endmodule
