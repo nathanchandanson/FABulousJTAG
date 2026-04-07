@@ -29,6 +29,7 @@ module eFPGA_jtag_tb;
         .bitstream_strobe()
     );
 
+    /* verilator lint_off WIDTHEXPAND */
     initial begin
         $dumpfile("dump.vcd");
         $dumpvars(0, eFPGA_jtag_tb);  // 0 = all hierarchy levels
@@ -44,541 +45,87 @@ module eFPGA_jtag_tb;
         @(negedge tck);
         tms = 1'b0;
         @(negedge tck);
-        tms = 1'b1;
-        repeat (2) @(negedge tck);
-        tms = 1'b0;
-        @(negedge tck);
-        // Start shifting IR
-        @(negedge tck)
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        tms = 1'b1;
-        // Update and go to Shift DR
-        repeat (3) @(negedge tck);
+
+        jtag_rti_goto_shiftIR();
+        // Shifting IR
+        jtag_shift_goto_selectDR (
+            .values(4'b0101),
+            .nbr_values(4)
+        );
+
+        // Go from selectDR to shiftDR
         tms = 1'b0;
         repeat (2) @(negedge tck);
         // Start bitstream
-        // 1
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // F
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        // F
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        // A
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        // A
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
 
-
-        // 1
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        // 0
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-
-        // Start Shift DR
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-
-        // Start Shift DR
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-
-        // Start Shift DR
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b1;
-        @(negedge tck);
-        tdi = 1'b0;
-        @(negedge tck);
+        jtag_shift (
+            .values(32'h00aaff01),
+            .nbr_values(32)
+        );
+        jtag_shift (
+            .values(32'h00000001),
+            .nbr_values(32)
+        );
+        jtag_shift (
+            .values(32'hffffffff),
+            .nbr_values(32)
+        );
+        jtag_shift (
+            .values(32'hdeadbeef),
+            .nbr_values(32)
+        );
+        jtag_shift (
+            .values(32'hfab0fab1),
+            .nbr_values(32)
+        );
         tms = 1'b1;
 
         repeat (100) @(negedge tck);
         $finish;
     end
+
+
+    ///////////////////////////
+    // Tasks to control JTAG //
+    ///////////////////////////
+    // Going to tlr from any state
+    task jtag_goto_tlr;
+        tms = 1'b1;
+        repeat (5) @(negedge tck);
+    endtask
+
+    // RTI -> ShiftIR
+    task jtag_rti_goto_shiftIR;
+        tms = 1'b1;
+        repeat (2) @(negedge tck);
+        tms = 1'b0;
+        repeat (2) @(negedge tck);
+    endtask
+
+    /* verilator lint_off UNDRIVEN */
+    // Shift up to 32 bits word
+    localparam MAX_SHIFT_NBR = 32;
+    task jtag_shift (
+        input logic[MAX_SHIFT_NBR-1:0] values,
+        input int nbr_values
+    );
+        for (int i = 0; i < nbr_values; i++) begin
+            tdi = values[i];
+            @(negedge tck);
+        end
+    endtask
+
+    // Shift up to 32 bits word -> SelectDR
+    task jtag_shift_goto_selectDR (
+        input logic[MAX_SHIFT_NBR-1:0] values,
+        input int nbr_values
+    );
+        for (int i = 0; i < nbr_values; i++) begin
+            tdi = values[i];
+            if (i == nbr_values - 1) tms = 1'b1;
+            @(negedge tck);
+        end
+        repeat (2) @(negedge tck);
+    endtask
+    /* verilator lint_on UNDRIVEN */
 endmodule;
