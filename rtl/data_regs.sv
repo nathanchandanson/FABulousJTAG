@@ -128,10 +128,11 @@ module bypass_reg (
     always_ff @(posedge tck_i) begin
         if (rst_i) register <= 1'b0;
         else if (en_i) begin
-            register <= tdi_i;
-            tdo_o    <= register;
+            register   <= tdi_i;
         end else register <= register;
     end
+
+    always_ff @(negedge tck_i) tdo_o <= register;
 endmodule
 
 /////////////////
@@ -151,9 +152,11 @@ module id_reg #(
 
     always_ff @(posedge tck_i) begin
         if (en_i) begin
-            {register, tdo_o} <= {tdi_i, register};
+            register <= {tdi_i, register[31:1]};
         end else register <= IdentificationCode;
     end
+
+    always_ff @(negedge tck_i) tdo_o <= register[0];
 endmodule
 
 /////////////////////
@@ -185,10 +188,12 @@ module config_reg #(
             register <= '0;
             shift_count <= '0;
         end else if (en_i) begin
-            {register, tdo_o} <= {tdi_i, register};
+            register <= {tdi_i, register[FrameBitsPerRow-1:1]};
             shift_count <= last_bit ? '0 : shift_count + 1'b1;
         end
     end
+
+    always_ff @(negedge tck_i) tdo_o <= register[0];
 
     // Output signals
     always_ff @(posedge tck_i) begin

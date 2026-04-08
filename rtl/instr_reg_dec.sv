@@ -26,13 +26,15 @@ module instr_reg_dec (
             case (op_i)
                 jtag_pkg::OP_CAPTURE: ir_shift <= {{(jtag_pkg::IR_SIZE-2){1'b0}}, 2'b01};
                 jtag_pkg::OP_SHIFT: begin
-                    {ir_shift, tdo_o} <= {tdi_i, ir_shift};
+                    ir_shift <= {tdi_i, ir_shift[jtag_pkg::IR_SIZE-1:1]};
                 end
 
                 default: ir_shift <= ir_shift;
             endcase
         end else ir_shift <= ir_shift;
     end
+
+    always_ff @(negedge tck_i) tdo_o <= ir_shift[0];
 
     // Latching until UpdateIR or TestLogicReset states
     // Latched at falling edge of tck

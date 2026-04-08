@@ -134,15 +134,18 @@ module boundary_scan_cell (
     always_ff @(posedge tck_i) begin
         if (reg_i == jtag_pkg::REG_DR) begin
             case (op_i)
-                jtag_pkg::OP_CAPTURE:        bsc_register_shift <= {O_top_i, I_fab_i, T_fab_i};
-                jtag_pkg::OP_SHIFT: {bsc_register_shift, tdo_o} <= {tdi_i, bsc_register_shift};
+                jtag_pkg::OP_CAPTURE: bsc_register_shift <= {O_top_i, I_fab_i, T_fab_i};
+                jtag_pkg::OP_SHIFT:   bsc_register_shift <= {tdi_i, bsc_register_shift[2:1]};
 
                 default: bsc_register_shift <= bsc_register_shift;
             endcase
         end else bsc_register_shift <= bsc_register_shift;
     end
 
-    // Latching until UpdateDR
+    // Updating tdo at falling edge
+    always_ff @(negedge tck_i) tdo_o <= bsc_register_shift[0];
+
+    // Latching register until UpdateDR
     // Latched at falling edge of tck
     always_ff @(negedge tck_i) begin
         if (op_i == jtag_pkg::OP_UPDATE && reg_i == jtag_pkg::REG_DR) bsc_register_parallel <= bsc_register_shift;

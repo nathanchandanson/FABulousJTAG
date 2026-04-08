@@ -4,13 +4,27 @@
 module eFPGA_jtag_tb;
 
     logic tck, tms, tdi, tdo, trst;
+    localparam FrameBitsPerRow = 32;
+    localparam NumberPin = 28;
+    localparam IdentificationCode = 32'b0101_1010101010101010_11111111000_1;
+    logic [NumberPin-1:0] O_fab_o;
+    logic [NumberPin-1:0] O_top_i;
+    logic [NumberPin-1:0] I_fab_i;
+    logic [NumberPin-1:0] I_top_o;
+    logic [NumberPin-1:0] T_fab_i;
+    logic [NumberPin-1:0] T_top_o;
+
+    localparam NBR_TESTPOINTS = 2;
+    logic [MAX_SHIFT_NBR-1:0] values_shift_tdi;
+    logic [MAX_SHIFT_NBR-1:0] values_shift_tdo;
+    integer pause_bit;
 
     always #5000 tck = (tck === 1'b0);
 
     eFPGA_jtag #(
-        .FrameBitsPerRow(32),
-        .IOBPins(28),
-        .IdentificationCode(32'b0101_1010101010101010_11111111000_1)
+        .FrameBitsPerRow(FrameBitsPerRow),
+        .IOBPins(NumberPin),
+        .IdentificationCode(IdentificationCode)
     ) eFPGA_jtag_i (
         .tck_i(tck),
         .tms_i(tms),
@@ -18,12 +32,12 @@ module eFPGA_jtag_tb;
         .tdo_o(tdo),
         .trst_ni(trst),
 
-        .O_fab_o(),
-        .O_top_i(),
-        .I_fab_i(),
-        .I_top_o(),
-        .T_fab_i(),
-        .T_top_o(),
+        .O_fab_o(O_fab_o),
+        .O_top_i(O_top_i),
+        .I_fab_i(I_fab_i),
+        .I_top_o(I_top_o),
+        .T_fab_i(T_fab_i),
+        .T_top_o(T_top_o),
 
         .bitstream_packet(),
         .bitstream_strobe()
@@ -41,44 +55,296 @@ module eFPGA_jtag_tb;
         #100;
         repeat (20) @(negedge tck);
         #2500;
-        // Go to Shift IR
         @(negedge tck);
+
+        //////////////////////////
+        // Test SAMPLE_PRELOAD  //
+        // Only SAMPLE part     //
+        // Full shift, no pause //
+        //////////////////////////
+        $display("//////////////////////////");
+        $display("// Test SAMPLE_PRELOAD  //");
+        $display("// Only SAMPLE part     //");
+        $display("// Full shift, no pause //");
+        $display("//////////////////////////");
+        jtag_goto_tlr();
+        // Go to Shift IR
+        tms = 1'b0;
+        @(negedge tck);
+        jtag_rti_goto_shiftIR();
+
+        // Shifting IR
+        jtag_shift_goto_selectDR (
+            .values_tdi(jtag_pkg::INSTR_SAMPLE_PRELOAD),
+            .values_tdo(values_shift_tdo),
+            .nbr_values(jtag_pkg::IR_SIZE)
+        );
+
+        // Testing loop
+        for (int i = 0; i < NBR_TESTPOINTS; i++) begin
+            /* verilator lint_off WIDTHTRUNC */
+            O_top_i = $urandom;
+            T_fab_i = $urandom;
+            I_fab_i = $urandom;
+            /* verilator lint_on WIDTHTRUNC */
+
+            // Go from selectDR to shiftDR
+            tms = 1'b0;
+            repeat (2) @(negedge tck);
+
+            // Shift random bits at the tdi
+            jtag_shift_goto_selectDR (
+                .values_tdi({NumberPin*3{1'b0}}),
+                .values_tdo(values_shift_tdo),
+                .nbr_values(NumberPin*3)
+            );
+
+            // $display ("TDO: %B", tdo_out_pins);
+            // $display ("T: %B", T_fab_i);
+            // $display ("I: %B", I_fab_i);
+            // $display ("O: %B", O_top_i);
+            for (int j = 0; j < NumberPin*3; j++) begin
+                case (j%3)
+                    0: if (values_shift_tdo[j] != T_fab_i[j/3]) $display("Error at bit n° %d of T pin", j/3);
+                    1: if (values_shift_tdo[j] != I_fab_i[(j-1)/3]) $display("Error at bit n° %d of I pin", (j-1)/3);
+                    2: if (values_shift_tdo[j] != O_top_i[(j-2)/3]) $display("Error at bit n° %d of O pin", (j-2)/3);
+                    default: ;
+                endcase
+            end
+        end
+        $display("DONE\n");
+
+        /////////////////////////
+        // Test SAMPLE_PRELOAD //
+        // Only SAMPLE part    //
+        // Pause in the middle //
+        /////////////////////////
+        $display("/////////////////////////");
+        $display("// Test SAMPLE_PRELOAD //");
+        $display("// Only SAMPLE part    //");
+        $display("// Pause in the middle //");
+        $display("/////////////////////////");
+        jtag_goto_tlr();
+        // Go to Shift IR
+        tms = 1'b0;
+        @(negedge tck);
+        jtag_rti_goto_shiftIR();
+
+        // Shifting IR
+        jtag_shift_goto_selectDR (
+            .values_tdi(jtag_pkg::INSTR_SAMPLE_PRELOAD),
+            .values_tdo(values_shift_tdo),
+            .nbr_values(jtag_pkg::IR_SIZE)
+        );
+
+        // Testing loop
+        for (int i = 0; i < NBR_TESTPOINTS; i++) begin
+            /* verilator lint_off WIDTHTRUNC */
+            O_top_i = $urandom;
+            T_fab_i = $urandom;
+            I_fab_i = $urandom;
+            /* verilator lint_on WIDTHTRUNC */
+            pause_bit = $urandom % (NumberPin*3);
+            pause_bit = (pause_bit == 0) ? pause_bit + 1 : pause_bit;
+            // $display("Pause bit: %d", pause_bit);
+
+            // Go from selectDR to shiftDR
+            tms = 1'b0;
+            repeat (2) @(negedge tck);
+
+            // Before pause
+            jtag_shift_goto_pause (
+                .values_tdi({NumberPin*3{1'b0}}),
+                .values_tdo(values_shift_tdo),
+                .nbr_values(pause_bit)
+            );
+            for (int j = 0; j < pause_bit; j++) begin
+                case (j%3)
+                    0: if (values_shift_tdo[j] != T_fab_i[j/3]) $display("Error at bit n° %d of T pin", j/3);
+                    1: if (values_shift_tdo[j] != I_fab_i[(j-1)/3]) $display("Error at bit n° %d of I pin", (j-1)/3);
+                    2: if (values_shift_tdo[j] != O_top_i[(j-2)/3]) $display("Error at bit n° %d of O pin", (j-2)/3);
+                    default: ;
+                endcase
+            end
+            // After pause
+            tms = 1'b0;
+            repeat (20) @(negedge tck);
+            tms = 1'b1;
+            @(negedge tck);
+            tms = 1'b0;
+            @(negedge tck);
+            jtag_shift_goto_selectDR (
+                .values_tdi({NumberPin*3{1'b0}}),
+                .values_tdo(values_shift_tdo),
+                .nbr_values(NumberPin*3-pause_bit)
+            );
+            for (int j = 0; j < NumberPin*3 - pause_bit; j++) begin
+                case ((j+pause_bit)%3)
+                    0: if (values_shift_tdo[j] != T_fab_i[(j+pause_bit)/3]) $display("Error at bit n° %d of T pin", j/3);
+                    1: if (values_shift_tdo[j] != I_fab_i[(j+pause_bit-1)/3]) $display("Error at bit n° %d of I pin", (j-1)/3);
+                    2: if (values_shift_tdo[j] != O_top_i[(j+pause_bit-2)/3]) $display("Error at bit n° %d of O pin", (j-2)/3);
+                    default: ;
+                endcase
+            end
+        end
+        $display("DONE\n");
+
+        //////////////////////////
+        // Test EXTEST          //
+        // PRELOAD then EXTEST  //
+        // Full shift, no pause //
+        //////////////////////////
+        $display("//////////////////////////");
+        $display("// Test EXTEST          //");
+        $display("// PRELOAD then EXTEST  //");
+        $display("// Full shift, no pause //");
+        $display("//////////////////////////");
+        jtag_goto_tlr();
+        // Go to RTI
         tms = 1'b0;
         @(negedge tck);
 
+        // Setup random values to the pins
+        /* verilator lint_off WIDTHTRUNC */
+        O_top_i = $urandom;
+        T_fab_i = $urandom;
+        I_fab_i = $urandom;
+        /* verilator lint_on WIDTHTRUNC */
+
+        // Testing loop
+        for (int i = 0; i < NBR_TESTPOINTS; i++) begin
+            jtag_rti_goto_shiftIR();
+
+            // Shifting IR
+            jtag_shift_goto_selectDR (
+                .values_tdi(jtag_pkg::INSTR_SAMPLE_PRELOAD),
+                .values_tdo(values_shift_tdo),
+                .nbr_values(jtag_pkg::IR_SIZE)
+            );
+
+            // Go from selectDR to shiftDR
+            tms = 1'b0;
+            repeat (2) @(negedge tck);
+
+            /* verilator lint_off WIDTHTRUNC */
+            values_shift_tdi = {(MAX_SHIFT_NBR/31+1){$urandom}};
+            /* verilator lint_on WIDTHTRUNC */
+
+            // Shift random bits at the tdi
+            jtag_shift_goto_selectDR (
+                .values_tdi(values_shift_tdi),
+                .values_tdo(values_shift_tdo),
+                .nbr_values(NumberPin*3)
+            );
+
+            // Go from selectDR to shiftIR
+            tms = 1'b1;
+            @(negedge tck);
+            tms = 1'b0;
+            repeat (2) @(negedge tck);
+
+            // Shifting IR
+            jtag_shift_goto_runTestIdle (
+                .values_tdi(jtag_pkg::INSTR_EXTEST),
+                .values_tdo(values_shift_tdo),
+                .nbr_values(jtag_pkg::IR_SIZE)
+            );
+
+            // Verifying values of the output pins
+            for (int j = 0; j < NumberPin*3; j++) begin
+                case (j%3)
+                    0: if (values_shift_tdi[j] != T_top_o[j/3]) $display("Error at bit n° %d of T pin", j/3);
+                    1: if (values_shift_tdi[j] != I_top_o[(j-1)/3]) $display("Error at bit n° %d of I pin", (j-1)/3);
+                    2: if (values_shift_tdi[j] != O_fab_o[(j-2)/3]) $display("Error at bit n° %d of O pin", (j-2)/3);
+                    default: ;
+                endcase
+            end
+        end
+        $display("DONE\n");
+
+
+        /////////////////
+        // Test IDCODE //
+        /////////////////
+        $display("/////////////////");
+        $display("// Test IDCODE //");
+        $display("/////////////////");
+        jtag_goto_tlr();
+        // Go to Shift IR
+        tms = 1'b0;
+        @(negedge tck);
         jtag_rti_goto_shiftIR();
         // Shifting IR
         jtag_shift_goto_selectDR (
-            .values(4'b0101),
-            .nbr_values(4)
+            .values_tdi(jtag_pkg::INSTR_IDCODE),
+            .values_tdo(values_shift_tdo),
+            .nbr_values(jtag_pkg::IR_SIZE)
         );
-
         // Go from selectDR to shiftDR
         tms = 1'b0;
         repeat (2) @(negedge tck);
-        // Start bitstream
+        // Start Shifting
+        jtag_shift_goto_selectDR (
+            .values_tdi({32{1'b0}}),
+            .values_tdo(values_shift_tdo),
+            .nbr_values(32)
+        );
 
+        if (values_shift_tdo[31:0] != IdentificationCode) $display("Error in IDCODE: got %H", values_shift_tdo[31:0]);
+        $display("DONE\n");
+
+
+        /////////////////
+        // Test CONFIG //
+        /////////////////
+        jtag_goto_tlr();
+        // Go to Shift IR
+        tms = 1'b0;
+        @(negedge tck);
+        jtag_rti_goto_shiftIR();
+        // Shifting IR
+        jtag_shift_goto_selectDR (
+            .values_tdi(jtag_pkg::INSTR_CONFIG),
+            .values_tdo(values_shift_tdo),
+            .nbr_values(jtag_pkg::IR_SIZE)
+        );
+        // Go from selectDR to shiftDR
+        tms = 1'b0;
+        repeat (2) @(negedge tck);
+        // Start Shifting
         jtag_shift (
-            .values(32'h00aaff01),
+            .values_tdi(32'h00aaff01),
+            .values_tdo(values_shift_tdo),
             .nbr_values(32)
         );
         jtag_shift (
-            .values(32'h00000001),
+            .values_tdi(32'h00000001),
+            .values_tdo(values_shift_tdo),
             .nbr_values(32)
         );
         jtag_shift (
-            .values(32'hffffffff),
+            .values_tdi(32'hffffffff),
+            .values_tdo(values_shift_tdo),
             .nbr_values(32)
         );
         jtag_shift (
-            .values(32'hdeadbeef),
+            .values_tdi(32'hdeadbeef),
+            .values_tdo(values_shift_tdo),
             .nbr_values(32)
         );
         jtag_shift (
-            .values(32'hfab0fab1),
+            .values_tdi(32'hfab0fab1),
+            .values_tdo(values_shift_tdo),
             .nbr_values(32)
         );
-        tms = 1'b1;
+
+        /////////////////
+        // Test BYPASS //
+        /////////////////
+
+        ///////////////////////
+        // Test unrecognized //
+        ///////////////////////
 
         repeat (100) @(negedge tck);
         $finish;
@@ -104,28 +370,83 @@ module eFPGA_jtag_tb;
 
     /* verilator lint_off UNDRIVEN */
     // Shift up to 32 bits word
-    localparam MAX_SHIFT_NBR = 32;
-    task jtag_shift (
-        input logic[MAX_SHIFT_NBR-1:0] values,
+    localparam MAX_SHIFT_NBR = (NumberPin*3 > FrameBitsPerRow)
+                               ? NumberPin*3
+                               : FrameBitsPerRow;
+    task automatic jtag_shift (
+        input logic[MAX_SHIFT_NBR-1:0] values_tdi,
+        output logic[MAX_SHIFT_NBR-1:0] values_tdo,
         input int nbr_values
     );
         for (int i = 0; i < nbr_values; i++) begin
-            tdi = values[i];
+            @(posedge tck);
+            tdi = values_tdi[i];
             @(negedge tck);
+            values_tdo[i] = tdo;
         end
     endtask
 
-    // Shift up to 32 bits word -> SelectDR
-    task jtag_shift_goto_selectDR (
-        input logic[MAX_SHIFT_NBR-1:0] values,
+    // Shift up to 32 bits word -> Exit1DR/IR
+    task automatic jtag_shift_goto_update (
+        input logic[MAX_SHIFT_NBR-1:0] values_tdi,
+        output logic[MAX_SHIFT_NBR-1:0] values_tdo,
         input int nbr_values
     );
         for (int i = 0; i < nbr_values; i++) begin
-            tdi = values[i];
+            @(posedge tck);
+            tdi = values_tdi[i];
             if (i == nbr_values - 1) tms = 1'b1;
             @(negedge tck);
+            values_tdo[i] = tdo;
         end
-        repeat (2) @(negedge tck);
+        @(negedge tck);
+    endtask
+
+    // Shift up to 32 bits word -> PauseDR/IR
+    task automatic jtag_shift_goto_pause (
+        input logic[MAX_SHIFT_NBR-1:0] values_tdi,
+        output logic[MAX_SHIFT_NBR-1:0] values_tdo,
+        input int nbr_values
+    );
+        for (int i = 0; i < nbr_values; i++) begin
+            @(posedge tck);
+            tdi = values_tdi[i];
+            if (i == nbr_values - 1) tms = 1'b1;
+            @(negedge tck);
+            values_tdo[i] = tdo;
+        end
+        tms = 1'b0;
+        @(negedge tck);
+    endtask
+
+    // Shift up to 32 bits word -> RunTestIdle
+    task automatic jtag_shift_goto_runTestIdle (
+        input logic[MAX_SHIFT_NBR-1:0] values_tdi,
+        output logic[MAX_SHIFT_NBR-1:0] values_tdo,
+        input int nbr_values
+    );
+        jtag_shift_goto_update (
+            .values_tdi(values_tdi),
+            .values_tdo(values_tdo),
+            .nbr_values(nbr_values)
+        );
+        tms = 1'b0;
+        @(negedge tck);
+    endtask
+
+    // Shift up to 32 bits word -> SelectDR
+    task automatic jtag_shift_goto_selectDR (
+        input logic[MAX_SHIFT_NBR-1:0] values_tdi,
+        output logic[MAX_SHIFT_NBR-1:0] values_tdo,
+        input int nbr_values
+    );
+        jtag_shift_goto_update (
+            .values_tdi(values_tdi),
+            .values_tdo(values_tdo),
+            .nbr_values(nbr_values)
+        );
+        tms = 1'b1;
+        @(negedge tck);
     endtask
     /* verilator lint_on UNDRIVEN */
 endmodule;

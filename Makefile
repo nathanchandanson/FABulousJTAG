@@ -14,6 +14,7 @@ lint:
 	verilator --lint-only -Wall ${DESIGN_FILE} ${TB_FILES}
 
 run_tb:
-	verilator --binary -j 0 -Wall --trace ${DESIGN_FILE} ${TB_FILES} --top-module ${TARGET}
-	./obj_dir/V${TARGET}
+	verilator --binary -j 0 -Wall --trace ${DESIGN_FILE} ${TB_FILES} --top-module ${TARGET} && clear && ./obj_dir/V${TARGET}
 
+clean:
+	rm -r ./obj_dir
