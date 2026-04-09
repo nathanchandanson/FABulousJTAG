@@ -521,13 +521,13 @@ module eFPGA_jtag_tb;
     // Tasks to control JTAG //
     ///////////////////////////
     // Going to tlr from any state
-    task jtag_goto_tlr;
+    task automatic jtag_goto_tlr;
         tms = 1'b1;
         repeat (5) @(negedge tck);
     endtask
 
     // RTI -> ShiftIR
-    task jtag_rti_goto_shiftIR;
+    task automatic jtag_rti_goto_shiftIR;
         tms = 1'b1;
         repeat (2) @(negedge tck);
         tms = 1'b0;
@@ -558,9 +558,9 @@ module eFPGA_jtag_tb;
         input int nbr_values
     );
         for (int i = 0; i < nbr_values; i++) begin
+            if (i == nbr_values - 1) tms = 1'b1;
             @(posedge tck);
             tdi = values_tdi[i];
-            if (i == nbr_values - 1) tms = 1'b1;
             @(negedge tck);
             values_tdo[i] = tdo;
         end
@@ -574,9 +574,9 @@ module eFPGA_jtag_tb;
         input int nbr_values
     );
         for (int i = 0; i < nbr_values; i++) begin
+            if (i == nbr_values - 1) tms = 1'b1;
             @(posedge tck);
             tdi = values_tdi[i];
-            if (i == nbr_values - 1) tms = 1'b1;
             @(negedge tck);
             values_tdo[i] = tdo;
         end

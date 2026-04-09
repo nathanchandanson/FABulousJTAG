@@ -97,8 +97,8 @@ module data_regs #(
     );
     assign dr_config_en = (dr_i == jtag_pkg::DR_CONFIG && op_i == jtag_pkg::OP_SHIFT
                                                        && reg_i == jtag_pkg::REG_DR);
-    assign dr_config_rst = (dr_i == jtag_pkg::DR_CONFIG && op_i == jtag_pkg::OP_CAPTURE
-                                                        && reg_i == jtag_pkg::REG_DR);
+    assign dr_config_rst = ((dr_i == jtag_pkg::DR_CONFIG && op_i == jtag_pkg::OP_CAPTURE
+                                && reg_i == jtag_pkg::REG_DR) || !trst_ni);
 
     // Multiplexing outputs
     always_comb begin
