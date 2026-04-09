@@ -36,7 +36,6 @@ module instr_reg_dec_tb;
         trst = 1'b1;
         repeat (10) @(posedge tck);
 
-        // $display("%d, %d, %d, %d, %d", $size(tms_stimulus), $size(tdi_stimulus), $size(op_expected), $size(reg_expected), $size(dr_expected));
         for (int i = 0; i < $size(tms_stimulus); i++) begin
             tdi = tdi_stimulus[i];
             op = op_expected[i];

@@ -59,10 +59,6 @@ module instr_reg_dec (
                 dr_o = jtag_pkg::DR_BYPASS;
                 instr_o = jtag_pkg::INSTR_BYPASS;
             end
-            jtag_pkg::INSTR_SAMPLE: begin
-                dr_o = jtag_pkg::DR_BSR;
-                instr_o = jtag_pkg::INSTR_SAMPLE;
-            end
             jtag_pkg::INSTR_SAMPLE_PRELOAD: begin
                 dr_o = jtag_pkg::DR_BSR;
                 instr_o = jtag_pkg::INSTR_SAMPLE_PRELOAD;

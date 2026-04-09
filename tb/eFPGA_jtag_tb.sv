@@ -1,5 +1,4 @@
 `timescale 1ps/1ps
-/* verilator lint_off PINCONNECTEMPTY */
 /* verilator lint_off UNUSEDSIGNAL */
 module eFPGA_jtag_tb;
 
@@ -101,10 +100,6 @@ module eFPGA_jtag_tb;
                 .nbr_values(NumberPin*3)
             );
 
-            // $display ("TDO: %B", tdo_out_pins);
-            // $display ("T: %B", T_fab_i);
-            // $display ("I: %B", I_fab_i);
-            // $display ("O: %B", O_top_i);
             for (int j = 0; j < NumberPin*3; j++) begin
                 case (j%3)
                     0: if (values_shift_tdo[j] != T_fab_i[j/3]) $display("Error at bit n° %d of T pin", j/3);
@@ -148,7 +143,6 @@ module eFPGA_jtag_tb;
             /* verilator lint_on WIDTHTRUNC */
             pause_bit = $urandom % (NumberPin*3);
             pause_bit = (pause_bit == 0) ? pause_bit + 1 : pause_bit;
-            // $display("Pause bit: %d", pause_bit);
 
             // Go from selectDR to shiftDR
             tms = 1'b0;
@@ -345,9 +339,7 @@ module eFPGA_jtag_tb;
 
         // Testing loop
         for (int i = 0; i < NBR_TESTPOINTS; i++) begin
-            /* verilator lint_off WIDTHTRUNC */
             values_shift_tdi = {(FrameBitsPerRow/31+1){$urandom}};
-            /* verilator lint_on WIDTHTRUNC */
 
             jtag_shift (
                 .values_tdi(values_shift_tdi),
@@ -385,9 +377,7 @@ module eFPGA_jtag_tb;
 
         // Testing loop
         for (int i = 0; i < NBR_TESTPOINTS; i++) begin
-            /* verilator lint_off WIDTHTRUNC */
             values_shift_tdi = {(FrameBitsPerRow/31+1){$urandom}};
-            /* verilator lint_on WIDTHTRUNC */
 
             pause_bit = $urandom % (FrameBitsPerRow);
             pause_bit = (pause_bit == 0) ? pause_bit + 1 : pause_bit;
@@ -478,8 +468,7 @@ module eFPGA_jtag_tb;
             // Shifting IR
             jtag_shift_goto_selectDR (
                 .values_tdi(
-                    (  values_shift_tdi[jtag_pkg::IR_SIZE-1:0] == jtag_pkg::INSTR_SAMPLE
-                    || values_shift_tdi[jtag_pkg::IR_SIZE-1:0] == jtag_pkg::INSTR_SAMPLE_PRELOAD
+                    (  values_shift_tdi[jtag_pkg::IR_SIZE-1:0] == jtag_pkg::INSTR_SAMPLE_PRELOAD
                     || values_shift_tdi[jtag_pkg::IR_SIZE-1:0] == jtag_pkg::INSTR_EXTEST
                     || values_shift_tdi[jtag_pkg::IR_SIZE-1:0] == jtag_pkg::INSTR_IDCODE
                     || values_shift_tdi[jtag_pkg::IR_SIZE-1:0] == jtag_pkg::INSTR_CONFIG
@@ -545,7 +534,6 @@ module eFPGA_jtag_tb;
         repeat (2) @(negedge tck);
     endtask
 
-    /* verilator lint_off UNDRIVEN */
     // Shift up to 32 bits word
     localparam MAX_SHIFT_NBR = (NumberPin*3 > FrameBitsPerRow)
                                ? NumberPin*3
@@ -625,5 +613,4 @@ module eFPGA_jtag_tb;
         tms = 1'b1;
         @(negedge tck);
     endtask
-    /* verilator lint_on UNDRIVEN */
 endmodule;
