@@ -13,8 +13,10 @@ module eFPGA_jtag_tb;
     logic [NumberPin-1:0] I_top_o;
     logic [NumberPin-1:0] T_fab_i;
     logic [NumberPin-1:0] T_top_o;
+    logic [FrameBitsPerRow-1:0] bitstream_packet;
+    logic bitstream_strobe;
 
-    localparam NBR_TESTPOINTS = 2;
+    localparam NBR_TESTPOINTS = 1000;
     logic [MAX_SHIFT_NBR-1:0] values_shift_tdi;
     logic [MAX_SHIFT_NBR-1:0] values_shift_tdo;
     integer pause_bit;
@@ -39,8 +41,8 @@ module eFPGA_jtag_tb;
         .T_fab_i(T_fab_i),
         .T_top_o(T_top_o),
 
-        .bitstream_packet(),
-        .bitstream_strobe()
+        .bitstream_packet(bitstream_packet),
+        .bitstream_strobe(bitstream_strobe)
     );
 
     /* verilator lint_off WIDTHEXPAND */
@@ -262,13 +264,14 @@ module eFPGA_jtag_tb;
         end
         $display("DONE\n");
 
-
-        /////////////////
-        // Test IDCODE //
-        /////////////////
-        $display("/////////////////");
-        $display("// Test IDCODE //");
-        $display("/////////////////");
+        ////////////////////////////
+        // Test IDCODE            //
+        // 2 pauses in the middle //
+        ////////////////////////////
+        $display("////////////////////////////");
+        $display("// Test IDCODE            //");
+        $display("// 2 pauses in the middle //");
+        $display("////////////////////////////");
         jtag_goto_tlr();
         // Go to Shift IR
         tms = 1'b0;
@@ -284,19 +287,47 @@ module eFPGA_jtag_tb;
         tms = 1'b0;
         repeat (2) @(negedge tck);
         // Start Shifting
-        jtag_shift_goto_selectDR (
-            .values_tdi({32{1'b0}}),
+        jtag_shift_goto_pause (
+            .values_tdi({11{1'b0}}),
             .values_tdo(values_shift_tdo),
-            .nbr_values(32)
+            .nbr_values(11)
         );
-
-        if (values_shift_tdo[31:0] != IdentificationCode) $display("Error in IDCODE: got %H", values_shift_tdo[31:0]);
+        if (values_shift_tdo[10:0] != IdentificationCode[10:0]) $display("Error in IDCODE[10:0]: got %B", values_shift_tdo[10:0]);
+        tms = 1'b0;
+        repeat (14) @(negedge tck);
+        tms = 1'b1;
+        @(negedge tck);
+        tms = 1'b0;
+        @(negedge tck);
+        jtag_shift_goto_pause (
+            .values_tdi({13{1'b0}}),
+            .values_tdo(values_shift_tdo),
+            .nbr_values(13)
+        );
+        if (values_shift_tdo[12:0] != IdentificationCode[23:11]) $display("Error in IDCODE[23:11]: got %B", values_shift_tdo[12:0]);
+        tms = 1'b0;
+        repeat (17) @(negedge tck);
+        tms = 1'b1;
+        @(negedge tck);
+        tms = 1'b0;
+        @(negedge tck);
+        jtag_shift_goto_selectDR(
+            .values_tdi({8{1'b0}}),
+            .values_tdo(values_shift_tdo),
+            .nbr_values(8)
+        );
+        if (values_shift_tdo[7:0] != IdentificationCode[31:24]) $display("Error in IDCODE[31:24]: got %B", values_shift_tdo[7:0]);
         $display("DONE\n");
 
-
-        /////////////////
-        // Test CONFIG //
-        /////////////////
+        ///////////////////////////////////
+        // Test CONFIG                   //
+        // Continuous shifting, no pause //
+        ///////////////////////////////////
+        $display("///////////////////////////////////");
+        $display("// Test CONFIG                   //");
+        $display("// Continuous shifting, no pause //");
+        $display("///////////////////////////////////");
+        $display("WARNING: This test only make sure that the strobe signal is high after shifting a word. It does not verify that the circuit outputs a pulse.");
         jtag_goto_tlr();
         // Go to Shift IR
         tms = 1'b0;
@@ -311,44 +342,190 @@ module eFPGA_jtag_tb;
         // Go from selectDR to shiftDR
         tms = 1'b0;
         repeat (2) @(negedge tck);
-        // Start Shifting
-        jtag_shift (
-            .values_tdi(32'h00aaff01),
+
+        // Testing loop
+        for (int i = 0; i < NBR_TESTPOINTS; i++) begin
+            /* verilator lint_off WIDTHTRUNC */
+            values_shift_tdi = {(FrameBitsPerRow/31+1){$urandom}};
+            /* verilator lint_on WIDTHTRUNC */
+
+            jtag_shift (
+                .values_tdi(values_shift_tdi),
+                .values_tdo(values_shift_tdo),
+                .nbr_values(FrameBitsPerRow)
+            );
+            if (bitstream_packet != values_shift_tdi[FrameBitsPerRow-1:0]) $display("Error in bitstream_packet:\nsent %B\ngot %B", values_shift_tdi[FrameBitsPerRow-1:0], bitstream_packet);
+            if (bitstream_strobe != 1'b1) $display("Error in bitstream_strobe: got 0");
+        end
+        $display("DONE\n");
+
+        /////////////////////////
+        // Test CONFIG         //
+        // Pause in the middle //
+        /////////////////////////
+        $display("/////////////////////////");
+        $display("// Test CONFIG         //");
+        $display("// Pause in the middle //");
+        $display("/////////////////////////");
+        $display("WARNING: This test only make sure that the strobe signal is high after shifting a word. It does not verify that the circuit outputs a pulse.");
+        jtag_goto_tlr();
+        // Go to Shift IR
+        tms = 1'b0;
+        @(negedge tck);
+        jtag_rti_goto_shiftIR();
+        // Shifting IR
+        jtag_shift_goto_selectDR (
+            .values_tdi(jtag_pkg::INSTR_CONFIG),
             .values_tdo(values_shift_tdo),
-            .nbr_values(32)
+            .nbr_values(jtag_pkg::IR_SIZE)
         );
-        jtag_shift (
-            .values_tdi(32'h00000001),
-            .values_tdo(values_shift_tdo),
-            .nbr_values(32)
-        );
-        jtag_shift (
-            .values_tdi(32'hffffffff),
-            .values_tdo(values_shift_tdo),
-            .nbr_values(32)
-        );
-        jtag_shift (
-            .values_tdi(32'hdeadbeef),
-            .values_tdo(values_shift_tdo),
-            .nbr_values(32)
-        );
-        jtag_shift (
-            .values_tdi(32'hfab0fab1),
-            .values_tdo(values_shift_tdo),
-            .nbr_values(32)
-        );
+        // Go from selectDR to shiftDR
+        tms = 1'b0;
+        repeat (2) @(negedge tck);
+
+        // Testing loop
+        for (int i = 0; i < NBR_TESTPOINTS; i++) begin
+            /* verilator lint_off WIDTHTRUNC */
+            values_shift_tdi = {(FrameBitsPerRow/31+1){$urandom}};
+            /* verilator lint_on WIDTHTRUNC */
+
+            pause_bit = $urandom % (FrameBitsPerRow);
+            pause_bit = (pause_bit == 0) ? pause_bit + 1 : pause_bit;
+
+            // Before pause
+            jtag_shift_goto_pause (
+                .values_tdi(values_shift_tdi),
+                .values_tdo(values_shift_tdo),
+                .nbr_values(pause_bit)          // Only pause_bit bits
+            );
+            // After pause
+            tms = 1'b0;
+            repeat (20) @(negedge tck);
+            tms = 1'b1;
+            @(negedge tck);
+            tms = 1'b0;
+            @(negedge tck);
+            jtag_shift (
+                .values_tdi(values_shift_tdi >> pause_bit),
+                .values_tdo(values_shift_tdo),
+                .nbr_values(FrameBitsPerRow-pause_bit)
+            );
+
+            if (bitstream_packet != values_shift_tdi[FrameBitsPerRow-1:0]) $display("Error in bitstream_packet:\nsent %H\ngot %H", values_shift_tdi[FrameBitsPerRow-1:0], bitstream_packet);
+            if (bitstream_strobe != 1'b1) $display("Error in bitstream_strobe: got 0");
+        end
+        $display("DONE\n");
 
         /////////////////
         // Test BYPASS //
         /////////////////
+        $display("/////////////////");
+        $display("// Test BYPASS //");
+        $display("/////////////////");
+        jtag_goto_tlr();
+        // Go to Shift IR
+        tms = 1'b0;
+        @(negedge tck);
+        jtag_rti_goto_shiftIR();
+
+        // Shifting IR
+        jtag_shift_goto_selectDR (
+            .values_tdi(jtag_pkg::INSTR_BYPASS),
+            .values_tdo(values_shift_tdo),
+            .nbr_values(jtag_pkg::IR_SIZE)
+        );
+
+        // Go from selectDR to shiftDR
+        tms = 1'b0;
+        repeat (2) @(negedge tck);
+
+        /* verilator lint_off WIDTHTRUNC */
+        values_shift_tdi = {(MAX_SHIFT_NBR/31+1){$urandom}};
+        pause_bit = $urandom % MAX_SHIFT_NBR;
+        pause_bit = (pause_bit == 0) ? pause_bit + 1 : pause_bit;
+        /* verilator lint_on WIDTHTRUNC */
+
+        // Shift random bits at the tdi
+        jtag_shift_goto_selectDR (
+            .values_tdi(values_shift_tdi),
+            .values_tdo(values_shift_tdo),
+            .nbr_values(pause_bit)
+        );
+
+        // Verifying output
+        if (values_shift_tdo[0] != 1'b0) $display("Error in first bit of tdo: Should be 1'b0");
+        for (int i = 0; i < pause_bit-1; i++) begin
+            if (values_shift_tdo[i+1] != {values_shift_tdi[i]}) $display("Error in shifted output:\nnumber of bits shifted: %d\ntdi vector: %B\ntdo vector: %B", pause_bit, values_shift_tdi, values_shift_tdo);
+        end
+
+        $display("DONE\n");
 
         ///////////////////////
         // Test unrecognized //
         ///////////////////////
+        $display("///////////////////////");
+        $display("// Test unrecognized //");
+        $display("///////////////////////");
+        jtag_goto_tlr();
+        // Go to RTI
+        tms = 1'b0;
+        @(negedge tck);
+
+        // Testing loop
+        for (int i = 0; i < NBR_TESTPOINTS; i++) begin
+            jtag_rti_goto_shiftIR();
+
+            // Shifting IR
+            jtag_shift_goto_selectDR (
+                .values_tdi(
+                    (  values_shift_tdi[jtag_pkg::IR_SIZE-1:0] == jtag_pkg::INSTR_SAMPLE
+                    || values_shift_tdi[jtag_pkg::IR_SIZE-1:0] == jtag_pkg::INSTR_SAMPLE_PRELOAD
+                    || values_shift_tdi[jtag_pkg::IR_SIZE-1:0] == jtag_pkg::INSTR_EXTEST
+                    || values_shift_tdi[jtag_pkg::IR_SIZE-1:0] == jtag_pkg::INSTR_IDCODE
+                    || values_shift_tdi[jtag_pkg::IR_SIZE-1:0] == jtag_pkg::INSTR_CONFIG
+                    || values_shift_tdi[jtag_pkg::IR_SIZE-1:0] == jtag_pkg::INSTR_BYPASS)
+                    ? 4'b1110
+                    : values_shift_tdi[jtag_pkg::IR_SIZE-1:0]
+                ),
+                .values_tdo(values_shift_tdo),
+                .nbr_values(jtag_pkg::IR_SIZE)
+            );
+
+            // Go from selectDR to shiftDR
+            tms = 1'b0;
+            repeat (2) @(negedge tck);
+
+            /* verilator lint_off WIDTHTRUNC */
+            values_shift_tdi = {(MAX_SHIFT_NBR/31+1){$urandom}};
+            pause_bit = $urandom % MAX_SHIFT_NBR;
+            pause_bit = (pause_bit == 0) ? pause_bit + 1 : pause_bit;
+            /* verilator lint_on WIDTHTRUNC */
+
+            // Shift random bits at the tdi
+            jtag_shift_goto_runTestIdle (
+                .values_tdi(values_shift_tdi),
+                .values_tdo(values_shift_tdo),
+                .nbr_values(pause_bit)
+            );
+
+            // Verifying output
+            if (values_shift_tdo[0] != 1'b0) $display("Error in first bit of tdo: Should be 1'b0");
+            for (int j = 0; j < pause_bit-1; j++) begin
+                if (values_shift_tdo[j+1] != {values_shift_tdi[j]}) begin
+                    $display("Error in shifted output:\nnumber of bits shifted: %d\ntdi vector: %B\ntdo vector: %B", pause_bit, values_shift_tdi, values_shift_tdo);
+                    $fatal;
+                end
+            end
+        end
+        $display("DONE\n");
 
         repeat (100) @(negedge tck);
         $finish;
     end
+
+
+
+
 
 
     ///////////////////////////

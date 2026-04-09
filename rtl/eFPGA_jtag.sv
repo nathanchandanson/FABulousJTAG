@@ -58,6 +58,7 @@ module eFPGA_jtag #(
         .tck_i(tck_i),
         .tdi_i(tdi_i),
         .tdo_o(tdo_dr),
+        .trst_ni(trst_ni),
 
         .op_i(op),
         .reg_i(register),

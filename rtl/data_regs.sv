@@ -8,7 +8,7 @@ module data_regs #(
     input logic tck_i,
     input logic tdi_i,
     output logic tdo_o,
-    // input logic trst_ni,
+    input logic trst_ni,
 
     input jtag_pkg::operation_t op_i,
     input jtag_pkg::register_t reg_i,
@@ -38,8 +38,8 @@ module data_regs #(
     );
     assign dr_bypass_en = (dr_i == jtag_pkg::DR_BYPASS && op_i == jtag_pkg::OP_SHIFT
                                                        && reg_i == jtag_pkg::REG_DR);
-    assign dr_bypass_rst = (dr_i == jtag_pkg::DR_BYPASS && op_i == jtag_pkg::OP_CAPTURE
-                                                        && reg_i == jtag_pkg::REG_DR);
+    assign dr_bypass_rst = ((dr_i == jtag_pkg::DR_BYPASS && op_i == jtag_pkg::OP_CAPTURE
+                             && reg_i == jtag_pkg::REG_DR) || !trst_ni);
 
     // Boundary scan register
     logic dr_bsr_tdo;
@@ -64,18 +64,21 @@ module data_regs #(
     );
 
     // Id register
-    logic dr_id_tdo, dr_id_en;
+    logic dr_id_tdo, dr_id_en, dr_id_rst;
     id_reg #(
         .IdentificationCode(IdentificationCode)
     ) id_reg_i (
         .tck_i(tck_i),
         .en_i(dr_id_en),
+        .rst_i(dr_id_rst),
 
         .tdi_i(tdi_i),
         .tdo_o(dr_id_tdo)
     );
     assign dr_id_en = (dr_i == jtag_pkg::DR_ID && op_i == jtag_pkg::OP_SHIFT
                                                && reg_i == jtag_pkg::REG_DR);
+    assign dr_id_rst = ((dr_i == jtag_pkg::DR_ID && op_i == jtag_pkg::OP_CAPTURE
+                             && reg_i == jtag_pkg::REG_DR) || !trst_ni);
 
     // Config register
     logic dr_config_tdo, dr_config_rst, dr_config_en;
@@ -126,10 +129,9 @@ module bypass_reg (
     logic register;
 
     always_ff @(posedge tck_i) begin
-        if (rst_i) register <= 1'b0;
-        else if (en_i) begin
-            register   <= tdi_i;
-        end else register <= register;
+        if (rst_i)     register <= 1'b0;
+        else if (en_i) register <= tdi_i;
+        else           register <= register;
     end
 
     always_ff @(negedge tck_i) tdo_o <= register;
@@ -143,6 +145,7 @@ module id_reg #(
 ) (
     input logic tck_i,
     input logic en_i,
+    input logic rst_i,
 
     input logic tdi_i,
     output logic tdo_o
@@ -151,9 +154,9 @@ module id_reg #(
     logic [31:0] register;
 
     always_ff @(posedge tck_i) begin
-        if (en_i) begin
-            register <= {tdi_i, register[31:1]};
-        end else register <= IdentificationCode;
+        if (rst_i)     register <= IdentificationCode;
+        else if (en_i) register <= {tdi_i, register[31:1]};
+        else           register <= register;
     end
 
     always_ff @(negedge tck_i) tdo_o <= register[0];
