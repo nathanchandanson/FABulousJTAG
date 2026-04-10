@@ -12,6 +12,7 @@ module eFPGA_jtag_tb;
     logic [NumberPin-1:0] I_top_o;
     logic [NumberPin-1:0] T_fab_i;
     logic [NumberPin-1:0] T_top_o;
+    logic jtag_programming;
     logic [FrameBitsPerRow-1:0] bitstream_packet;
     logic bitstream_strobe;
 
@@ -40,6 +41,7 @@ module eFPGA_jtag_tb;
         .T_fab_i(T_fab_i),
         .T_top_o(T_top_o),
 
+        .jtag_programming(jtag_programming),
         .bitstream_packet(bitstream_packet),
         .bitstream_strobe(bitstream_strobe)
     );
@@ -240,7 +242,7 @@ module eFPGA_jtag_tb;
             repeat (2) @(negedge tck);
 
             // Shifting IR
-            jtag_shift_goto_runTestIdle (
+            jtag_shift_goto_rti (
                 .values_tdi(jtag_pkg::INSTR_EXTEST),
                 .values_tdo(values_shift_tdo),
                 .nbr_values(jtag_pkg::IR_SIZE)
@@ -491,7 +493,7 @@ module eFPGA_jtag_tb;
             /* verilator lint_on WIDTHTRUNC */
 
             // Shift random bits at the tdi
-            jtag_shift_goto_runTestIdle (
+            jtag_shift_goto_rti (
                 .values_tdi(values_shift_tdi),
                 .values_tdo(values_shift_tdo),
                 .nbr_values(pause_bit)
@@ -524,6 +526,14 @@ module eFPGA_jtag_tb;
     task automatic jtag_goto_tlr;
         tms = 1'b1;
         repeat (5) @(negedge tck);
+    endtask
+
+    // RTI -> ShiftDR
+    task automatic jtag_rti_goto_shiftDR;
+        tms = 1'b1;
+        repeat (2) @(negedge tck);
+        tms = 1'b0;
+        repeat (2) @(negedge tck);
     endtask
 
     // RTI -> ShiftIR
@@ -585,7 +595,7 @@ module eFPGA_jtag_tb;
     endtask
 
     // Shift up to 32 bits word -> RunTestIdle
-    task automatic jtag_shift_goto_runTestIdle (
+    task automatic jtag_shift_goto_rti (
         input logic[MAX_SHIFT_NBR-1:0] values_tdi,
         output logic[MAX_SHIFT_NBR-1:0] values_tdo,
         input int nbr_values

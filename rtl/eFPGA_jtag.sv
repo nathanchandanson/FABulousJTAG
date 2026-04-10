@@ -18,6 +18,7 @@ module eFPGA_jtag #(
     input  logic[IOBPins-1:0] T_fab_i,
     output logic[IOBPins-1:0] T_top_o,
 
+    output logic jtag_programming,
     output logic[FrameBitsPerRow-1:0] bitstream_packet,
     output logic bitstream_strobe
 );
@@ -28,6 +29,7 @@ module eFPGA_jtag #(
     jtag_pkg::dr_t dr;
     logic tdo_dr, tdo_ir;
     assign tdo_o = (register == jtag_pkg::REG_DR) ? tdo_dr : tdo_ir;
+    assign jtag_programming = (instr == jtag_pkg::INSTR_CONFIG);
 
     tap_controller tap_controller_i (
         .tck_i(tck_i),
