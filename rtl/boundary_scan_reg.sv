@@ -1,7 +1,7 @@
 `timescale 1ps/1ps
 
 module boundary_scan_reg #(
-    parameter IOBPins = 28
+    parameter int IOBPins = 28
 ) (
     input logic tck_i,
 

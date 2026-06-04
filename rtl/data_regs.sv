@@ -1,9 +1,9 @@
 `timescale 1ps/1ps
 
 module data_regs #(
-    parameter FrameBitsPerRow = 32,
-    parameter IOBPins = 28,
-    parameter IdentificationCode
+    parameter int FrameBitsPerRow = 32,
+    parameter int IOBPins = 28,
+    parameter logic [31:0] IdentificationCode = 32'b0101_1010101010101010_11111111000_1
 ) (
     input logic tck_i,
     input logic tdi_i,

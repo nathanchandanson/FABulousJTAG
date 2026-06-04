@@ -1,9 +1,9 @@
 `timescale 1ps/1ps
 
 module eFPGA_jtag #(
-    parameter FrameBitsPerRow = 32,
-    parameter IOBPins = 28,
-    parameter IdentificationCode = 32'b0101_1010101010101010_11111111000_1
+    parameter int FrameBitsPerRow = 32,
+    parameter int IOBPins = 28,
+    parameter logic [31:0] IdentificationCode = 32'b0101_1010101010101010_11111111000_1
 ) (
     input logic tck_i,
     input logic tms_i,
