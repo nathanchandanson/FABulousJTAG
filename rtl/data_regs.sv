@@ -141,7 +141,7 @@ endmodule
 // ID register //
 /////////////////
 module id_reg #(
-    parameter IdentificationCode
+    parameter logic [31:0] IdentificationCode = 32'b0101_1010101010101010_11111111000_1
 ) (
     input logic tck_i,
     input logic en_i,
@@ -166,7 +166,7 @@ endmodule
 // Config register //
 /////////////////////
 module config_reg #(
-    parameter FrameBitsPerRow = 32
+    parameter int FrameBitsPerRow = 32
 ) (
     input logic tck_i,
     input logic en_i,
