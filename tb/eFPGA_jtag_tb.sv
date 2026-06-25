@@ -554,8 +554,8 @@ module eFPGA_jtag_tb;
         input int nbr_values
     );
         for (int i = 0; i < nbr_values; i++) begin
-            @(posedge tck);
             tdi = values_tdi[i];
+            @(posedge tck);
             @(negedge tck);
             values_tdo[i] = tdo;
         end
@@ -571,8 +571,8 @@ module eFPGA_jtag_tb;
             if (i == nbr_values - 1) tms = 1'b1;
             tdi = values_tdi[i];
             @(posedge tck);
-            values_tdo[i] = tdo;
             @(negedge tck);
+            values_tdo[i] = tdo;
         end
         @(negedge tck);
     endtask
@@ -587,8 +587,8 @@ module eFPGA_jtag_tb;
             if (i == nbr_values - 1) tms = 1'b1;
             tdi = values_tdi[i];
             @(posedge tck);
-            values_tdo[i] = tdo;
             @(negedge tck);
+            values_tdo[i] = tdo;
         end
         tms = 1'b0;
         @(negedge tck);

@@ -183,7 +183,9 @@ module config_reg #(
     logic [$clog2(FrameBitsPerRow):0] shift_count;
     logic last_bit;
 
+    /* verilator lint_off WIDTHEXPAND */
     assign last_bit = (shift_count == FrameBitsPerRow-1);
+    /* verilator lint_on WIDTHEXPAND */
 
     // Shifting
     always_ff @(posedge tck_i) begin
